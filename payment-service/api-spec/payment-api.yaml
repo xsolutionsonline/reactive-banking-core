@@ -1,0 +1,99 @@
+openapi: 3.0.3
+info:
+  title: Payment Service API
+  description: API Core para la gestión de instrucciones de pago reactivas.
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8081
+    description: Servidor Local de Desarrollo
+
+paths:
+  /payments:
+    post:
+      summary: Crear una nueva instrucción de pago
+      operationId: createPayment
+      tags:
+        - Payments
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentRequest'
+      responses:
+        '202':
+          description: Pago aceptado para procesamiento asíncrono
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentResponse'
+        '400':
+          description: Datos de entrada inválidos
+
+  /payments/{transactionId}:
+    get:
+      summary: Consultar estado de una transacción
+      operationId: getPaymentStatus
+      tags:
+        - Payments
+      parameters:
+        - name: transactionId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Detalles de la transacción encontrados
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentResponse'
+        '404':
+          description: Transacción no encontrada
+
+components:
+  schemas:
+    PaymentRequest:
+      type: object
+      required:
+        - transactionId
+        - accountOrigin
+        - accountDestination
+        - amount
+        - currency
+      properties:
+        transactionId: # <-- AGREGADO: Esto habilitará el método setTransactionId
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        accountOrigin:
+          type: string
+          example: "ACC-12345"
+        accountDestination:
+          type: string
+          example: "ACC-67890"
+        amount:
+          type: number
+          format: decimal # Tip Senior: Especificar format ayuda a la precisión en Java
+          minimum: 0.01
+          example: 1500.50
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+          example: "USD"
+
+    PaymentResponse:
+      type: object
+      properties:
+        transactionId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [PENDING, PROCESSING, COMPLETED, FAILED]
+        createdAt:
+          type: string
+          format: date-time

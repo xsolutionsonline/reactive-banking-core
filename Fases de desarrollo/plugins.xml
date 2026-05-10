@@ -1,0 +1,24 @@
+<plugin>
+    <groupId>org.openapitools</groupId>
+    <artifactId>openapi-generator-maven-plugin</artifactId>
+    <version>7.1.0</version>
+    <executions>
+        <execution>
+            <goals>
+                <goal>generate</goal>
+            </goals>
+            <configuration>
+                <inputSpec>${project.basedir}/api-spec/payment-api.yaml</inputSpec>
+                <generatorName>spring</generatorName>
+                <library>spring-boot</library>
+                <apiPackage>com.banking.payment.api</apiPackage>
+                <modelPackage>com.banking.payment.model</modelPackage>
+                <configOptions>
+                    <interfaceOnly>true</interfaceOnly>
+                    <reactive>true</reactive> <useSpringBoot3>true</useSpringBoot3>
+                    <useTags>true</useTags>
+                </configOptions>
+            </configuration>
+        </execution>
+    </executions>
+</plugin>
