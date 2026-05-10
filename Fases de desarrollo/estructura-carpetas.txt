@@ -1,0 +1,13 @@
+reactive-banking-core/
+├── docker-compose.yml       <-- El que ya creamos
+├── api-spec/                <-- Contratos OpenAPI (.yaml)
+│   └── payment-api.yaml
+├── payment-service/         <-- (Proyecto 1) El .zip que generaste va aquí
+│   ├── pom.xml
+│   └── src/
+├── accounting-service/      <-- (Proyecto 2) Crearemos después
+│   ├── pom.xml
+│   └── src/
+└── audit-service/           <-- (Proyecto 3) Crearemos después
+    ├── pom.xml
+    └── src/
