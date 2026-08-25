@@ -30,45 +30,48 @@ public class PaymentWebAdapter implements PaymentsApi {
 
     @Override
     public Mono<ResponseEntity<PaymentResponse>> _createPayment(Mono<PaymentRequest> paymentRequest, ServerWebExchange exchange) {
-        return paymentRequest
-                .doOnNext(req -> log.info("Iniciando procesamiento de pago para transacción: {}", req.getTransactionId()))
-                .flatMap(req -> {
-                    // 1. Mapeo de DTO (OpenAPI) a Modelo de Dominio
-                    // Mantenemos el dominio puro e independiente de la API externa
-                    Payment domainPayment = new Payment(
-                            req.getTransactionId(),
-                            req.getAccountOrigin(),
-                            req.getAmount(),
-                            req.getCurrency()
-                    );
+        return paymentRequest.flatMap(req -> {
+            Payment domainPayment = new Payment(
+                    req.getTransactionId().toString(),
+                    req.getAccountOrigin(),
+                    req.getAmount(),
+                    req.getCurrency()
+            );
 
-                    // 2. Ejecución de la lógica de negocio en el Servicio de Dominio
-                    return paymentService.process(domainPayment)
-                            .map(status -> {
-                                PaymentResponse response = new PaymentResponse();
-                                response.setTransactionId(req.getTransactionId());
-
-                                // Mapeo explícito para evitar el error de valueOf
-                                if (status == PaymentStatus.ACCEPTED) {
-                                    response.setStatus(PaymentResponse.StatusEnum.PENDING); // O PROCESSING
-                                } else {
-                                    response.setStatus(PaymentResponse.StatusEnum.FAILED);
-                                }
-
-                                response.setCreatedAt(OffsetDateTime.now());
-                                return ResponseEntity.accepted().body(response);
-                            });
-                })
-                .doOnError(e -> log.error("Error crítico procesando instrucción de pago", e));
+            return paymentService.process(domainPayment)
+                    .flatMap(status -> {
+                        if (status == PaymentStatus.ACCEPTED) {
+                            // SI ES ACEPTADO, LO GUARDAMOS EN REDIS
+                            return paymentService.savePayment(domainPayment)
+                                    .thenReturn(status);
+                        }
+                        return Mono.just(status);
+                    })
+                    .map(status -> {
+                        PaymentResponse response = new PaymentResponse();
+                        response.setTransactionId(req.getTransactionId());
+                        // Mapeo SEGURO de estados
+                        response.setStatus(status == PaymentStatus.ACCEPTED ?
+                                PaymentResponse.StatusEnum.PENDING : PaymentResponse.StatusEnum.FAILED);
+                        return ResponseEntity.accepted().body(response);
+                    });
+        });
     }
 
     @Override
     public Mono<ResponseEntity<PaymentResponse>> _getPaymentStatus(UUID transactionId, ServerWebExchange exchange) {
         {
 
-            // TODO: Implementar consulta en base de datos reactiva (R2DBC/Redis)
-            log.warn("Consulta de estado solicitada para {}, pero la persistencia aún no está conectada", transactionId);
-            return Mono.just(ResponseEntity.notFound().build());
+            return paymentService.getPaymentDetails(transactionId.toString())
+                    .map(payment -> {
+                        PaymentResponse response = new PaymentResponse();
+                        response.setTransactionId(UUID.fromString(payment.transactionId()));
+                        response.setStatus(PaymentResponse.StatusEnum.COMPLETED); // Estado simulado
+                        response.setCreatedAt(OffsetDateTime.now());
+                        return ResponseEntity.ok(response);
+                    })
+                    // Si el servicio lanza error, devolvemos 404
+                    .onErrorResume(e -> Mono.just(ResponseEntity.notFound().build()));
         }
 
     }

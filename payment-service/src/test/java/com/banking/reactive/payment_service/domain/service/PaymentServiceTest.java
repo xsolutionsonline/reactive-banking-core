@@ -22,7 +22,7 @@ public class PaymentServiceTest {
     @Test
     void shouldRejectPaymentWhenBalanceIsInsufficient() {
         // GIVEN: Un pago de 100 USD y una cuenta con solo 50 USD
-        Payment payment = new Payment(UUID.randomUUID(), "ACC-123", new BigDecimal("100.00"), "USD");
+        Payment payment = new Payment("sad", "ACC-123", new BigDecimal("100.00"), "USD");
         when(repositoryPort.getBalance("ACC-123")).thenReturn(Mono.just(new BigDecimal("50.00")));
 
         // WHEN: Intentamos procesar

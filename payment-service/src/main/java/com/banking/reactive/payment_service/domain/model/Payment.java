@@ -1,11 +1,13 @@
 package com.banking.reactive.payment_service.domain.model;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import java.math.BigDecimal;
 import java.util.UUID;
 
 public record Payment(
-        UUID transactionId,
-        String accountOrigin,
-        BigDecimal amount,
-        String currency
+        @JsonProperty("transactionId") String transactionId,
+        @JsonProperty("accountOrigin") String accountOrigin,
+        @JsonProperty("amount") BigDecimal amount,
+        @JsonProperty("currency") String currency
 ) {}

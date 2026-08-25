@@ -2,21 +2,21 @@ package com.banking.reactive.payment_service.bdd.steps;
 
 import com.banking.payment.model.PaymentRequest;
 import com.banking.reactive.payment_service.domain.port.out.PaymentRepositoryPort;
+import com.banking.reactive.payment_service.domain.model.Payment;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
 import org.springframework.test.web.reactive.server.WebTestClient;
 import reactor.core.publisher.Mono;
 
 import java.math.BigDecimal;
 import java.util.UUID;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
-
 
 @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
 public class PaymentSteps {
@@ -32,10 +32,10 @@ public class PaymentSteps {
 
     @Given("que la cuenta {string} tiene un saldo de {double} USD")
     public void queLaCuentaTieneUnSaldoDeUSD(String accountId, Double balance) {
-        // Usamos anyString() temporalmente para diagnosticar
-        // Si esto funciona, el problema era que los IDs no coincidían
         when(repositoryPort.getBalance(anyString()))
                 .thenReturn(Mono.just(BigDecimal.valueOf(balance)));
+        when(repositoryPort.save(any(Payment.class)))
+                .thenAnswer(invocation -> Mono.just(invocation.getArgument(0)));
     }
 
     @When("se solicita un pago por {double} USD para la cuenta {string}")
